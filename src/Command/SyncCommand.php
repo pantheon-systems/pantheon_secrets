@@ -2,12 +2,15 @@
 
 namespace Drupal\pantheon_secrets\Command;
 
+use Drupal\Core\Command\DrupalConsoleLogger;
 use Drupal\pantheon_secrets\SecretsSyncer\SecretsSyncerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Logger\ConsoleLogger;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Sync Pantheon secrets with key entities, via the `dr` console.
@@ -26,6 +29,7 @@ class SyncCommand extends Command {
    * SyncCommand constructor.
    */
   public function __construct(
+    #[Autowire(service: 'pantheon_secrets.secrets_syncer')]
     protected SecretsSyncerInterface $secretsSyncer,
   ) {
     parent::__construct();
@@ -35,22 +39,23 @@ class SyncCommand extends Command {
    * {@inheritdoc}
    */
   protected function execute(InputInterface $input, OutputInterface $output): int {
-    $io = new SymfonyStyle($input, $output);
+    $errorOutput = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+    $logger = new ConsoleLogger($errorOutput, DrupalConsoleLogger::verbosityLevelMap());
 
     try {
       $added = $this->secretsSyncer->sync();
     }
     catch (\Exception $e) {
-      $io->error(sprintf('An error ocurred adding secrets: %s', $e->getMessage()));
+      $logger->error(sprintf('An error occurred adding secrets: %s', $e->getMessage()));
       return Command::FAILURE;
     }
 
     if (empty($added)) {
-      $io->note('No new secrets to sync.');
+      $logger->notice('No new secrets to sync.');
       return Command::SUCCESS;
     }
 
-    $io->success(sprintf('Synced secrets: %s', implode(', ', $added)));
+    $logger->notice(sprintf('Synced secrets: %s', implode(', ', $added)));
     return Command::SUCCESS;
   }
 
