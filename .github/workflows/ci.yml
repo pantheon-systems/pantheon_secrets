@@ -172,7 +172,7 @@ jobs:
 
       - name: Cleanup stale CI multidevs
         if: always()
-        run: ./.ci/cleanup-multidevs.sh "$MULTIDEV_PREFIX" "${MULTIDEV_ENV:-}"
+        run: ./.ci/cleanup-multidevs.sh "${MULTIDEV_ENV:-}"
 
   mirror:
     runs-on: ubuntu-latest
